@@ -63,7 +63,10 @@ describe('POST /api/knowledge/ingest', () => {
 
     expect(res.status).toBe(200)
     expect(body.chunks).toBe(2)
-    expect(chunkText).toHaveBeenCalled()
+    expect(chunkText).toHaveBeenCalledWith(
+      'Some brand guide content here.',
+      { maxChars: 800, overlap: 100 }
+    )
     expect(embedBatch).toHaveBeenCalled()
   })
 })

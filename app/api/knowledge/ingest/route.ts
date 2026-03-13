@@ -9,8 +9,14 @@ import { embedBatch } from '@/lib/rag/embed'
 // the upload route within the same Vercel deployment. Before exposing it externally,
 // add a shared-secret check (e.g. compare a CRON_SECRET header) to prevent abuse.
 export async function POST(req: Request) {
-  const { documentId } = await req.json()
-  if (!documentId) return NextResponse.json({ error: 'documentId required' }, { status: 400 })
+  const body: unknown = await req.json()
+  const documentId = typeof body === 'object' && body !== null && 'documentId' in body
+    ? (body as { documentId: unknown }).documentId
+    : undefined
+
+  if (typeof documentId !== 'string' || !documentId.trim()) {
+    return NextResponse.json({ error: 'documentId required' }, { status: 400 })
+  }
 
   const doc = await db.query.knowledgeDocument.findFirst({
     where: eq(knowledgeDocument.id, documentId),
@@ -40,6 +46,9 @@ export async function POST(req: Request) {
           workspaceId: doc.workspaceId,
           content,
           embedding: embeddings[j],
+          // metadata (page, section) intentionally omitted for text/md sources in v1
+          // — no meaningful page/section data is available from plain text files.
+          // PDF/DOCX ingestion in v2 will populate this field.
         }))
       )
     }
