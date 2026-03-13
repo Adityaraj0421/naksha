@@ -1,7 +1,8 @@
 import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
-import { eq, asc } from 'drizzle-orm'
+import { eq, asc, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import * as schema from '@/lib/db/schema'
 import { conversation, message } from '@/lib/db/schema'
 import { getWorkspaceByClerkOrgId } from '@/lib/workspace'
 import { checkConversationLimit } from '@/lib/billing/limits'
@@ -9,7 +10,7 @@ import { embedText } from '@/lib/rag/embed'
 import { retrieveChunks } from '@/lib/rag/retrieve'
 import { routeToRole } from '@/lib/ai/router'
 import { streamChat } from '@/lib/ai/stream'
-import type { RoleKey } from '@/lib/ai/roles'
+import { ROLE_KEYS, type RoleKey } from '@/lib/ai/roles'
 
 export async function POST(req: Request) {
   const { userId, orgId } = await auth()
@@ -40,10 +41,18 @@ export async function POST(req: Request) {
       .values({ workspaceId: ws.id, userId, roleKey: explicitRole ?? null })
       .returning()
     convId = conv.id
+
+    // Fix 1: Increment conversations_this_month after new conversation is created
+    await db.update(schema.workspace)
+      .set({ conversationsThisMonth: sql`${schema.workspace.conversationsThisMonth} + 1` })
+      .where(eq(schema.workspace.id, ws.id))
   }
 
-  // Resolve role (explicit or auto-routed)
-  const resolvedRole: RoleKey = (explicitRole as RoleKey | undefined) ?? await routeToRole(content)
+  // Fix 2: Validate explicitRole against ROLE_KEYS before trusting it
+  const isValidRole = (r: unknown): r is RoleKey => ROLE_KEYS.includes(r as RoleKey)
+  const resolvedRole: RoleKey = (explicitRole && isValidRole(explicitRole))
+    ? explicitRole
+    : await routeToRole(content)
 
   // RAG: embed + retrieve
   const queryEmbedding = await embedText(content)
@@ -81,30 +90,38 @@ export async function POST(req: Request) {
   let inputTokens = 0
   let outputTokens = 0
 
+  // Fix 3: Add error handling in ReadableStream.start
   const readableStream = new ReadableStream({
-    async start(controller) {
-      for await (const event of stream) {
-        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-          fullResponse += event.delta.text
-          controller.enqueue(new TextEncoder().encode(event.delta.text))
-        }
-        if (event.type === 'message_delta' && event.usage) {
-          outputTokens = event.usage.output_tokens
-        }
-        if (event.type === 'message_start' && event.message.usage) {
-          inputTokens = event.message.usage.input_tokens
-        }
-      }
+    start(controller) {
+      ;(async () => {
+        try {
+          for await (const event of stream) {
+            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+              fullResponse += event.delta.text
+              controller.enqueue(new TextEncoder().encode(event.delta.text))
+            }
+            if (event.type === 'message_delta' && event.usage) {
+              outputTokens = event.usage.output_tokens
+            }
+            if (event.type === 'message_start' && event.message.usage) {
+              inputTokens = event.message.usage.input_tokens
+            }
+          }
 
-      // Save assistant message after stream completes
-      await db.insert(message).values({
-        conversationId: convId,
-        role: 'assistant',
-        content: fullResponse,
-        metadata: { roleKey: resolvedRole, tokensUsed: inputTokens + outputTokens },
-      })
-
-      controller.close()
+          // Save assistant message after stream completes
+          // Fix 4: Rename tokensUsed → tokens_used and roleKey → role_key in metadata
+          await db.insert(message).values({
+            conversationId: convId,
+            role: 'assistant',
+            content: fullResponse,
+            metadata: { role_key: resolvedRole, tokens_used: inputTokens + outputTokens },
+          })
+        } catch (err) {
+          controller.error(err)
+        } finally {
+          controller.close()
+        }
+      })()
     },
   })
 

@@ -33,6 +33,9 @@ vi.mock('@/lib/db', () => ({
     insert: vi.fn().mockReturnThis(),
     values: vi.fn().mockReturnThis(),
     returning: vi.fn().mockResolvedValue([{ id: 'conv-1' }]),
+    update: vi.fn().mockReturnThis(),
+    set: vi.fn().mockReturnThis(),
+    where: vi.fn().mockResolvedValue(undefined),
     query: {
       message: {
         findMany: vi.fn().mockResolvedValue([]),
