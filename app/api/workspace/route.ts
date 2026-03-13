@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { name } = await req.json()
-  if (!name || typeof name !== 'string') {
+  if (!name || typeof name !== 'string' || !name.trim()) {
     return NextResponse.json({ error: 'name required' }, { status: 400 })
   }
 
@@ -19,6 +19,16 @@ export async function POST(req: Request) {
   const existing = await getWorkspaceByClerkOrgId(orgId)
   if (existing) return NextResponse.json(existing)
 
-  const ws = await createWorkspace({ clerkOrgId: orgId, name, ownerUserId: userId })
-  return NextResponse.json(ws, { status: 201 })
+  try {
+    const ws = await createWorkspace({ clerkOrgId: orgId, name, ownerUserId: userId })
+    return NextResponse.json(ws, { status: 201 })
+  } catch (err: unknown) {
+    // Handle unique constraint violations (e.g. slug collision)
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg.includes('unique') || msg.includes('duplicate')) {
+      return NextResponse.json({ error: 'Workspace name conflicts with an existing workspace' }, { status: 409 })
+    }
+    console.error('[workspace/POST] unexpected error:', err)
+    return NextResponse.json({ error: 'Failed to create workspace' }, { status: 500 })
+  }
 }

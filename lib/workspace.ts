@@ -19,6 +19,7 @@ export async function createWorkspace({
   ownerUserId: string
 }) {
   const slug = slugify(name)
+  if (!slug) throw new Error(`Could not generate a valid slug from name: "${name}"`)
 
   const [ws] = await db
     .insert(workspace)
