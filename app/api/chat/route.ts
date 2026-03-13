@@ -48,15 +48,15 @@ export async function POST(req: Request) {
       .where(eq(schema.workspace.id, ws.id))
   }
 
-  // Fix 2: Validate explicitRole against ROLE_KEYS before trusting it
+  // RAG: embed + retrieve (must happen before role resolution per pipeline spec)
+  const queryEmbedding = await embedText(content)
+  const chunks = await retrieveChunks({ workspaceId: ws.id, queryEmbedding })
+
+  // Resolve role: validate explicitRole against ROLE_KEYS before trusting it
   const isValidRole = (r: unknown): r is RoleKey => ROLE_KEYS.includes(r as RoleKey)
   const resolvedRole: RoleKey = (explicitRole && isValidRole(explicitRole))
     ? explicitRole
     : await routeToRole(content)
-
-  // RAG: embed + retrieve
-  const queryEmbedding = await embedText(content)
-  const chunks = await retrieveChunks({ workspaceId: ws.id, queryEmbedding })
 
   // Fetch conversation history (last 10 turns) in chronological order
   // History goes into the messages array — NOT the system prompt (context-builder handles system prompt)
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     conversationId: convId,
     role: 'user',
     content,
-    metadata: { roleKey: resolvedRole },
+    metadata: { role_key: resolvedRole },
   })
 
   // Stream Anthropic response

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Mock auth
 vi.mock('@clerk/nextjs/server', () => ({
@@ -56,8 +56,34 @@ vi.mock('@/lib/ai/stream', () => ({
 }))
 
 import { POST } from '@/app/api/chat/route'
+import { checkConversationLimit } from '@/lib/billing/limits'
+import { db } from '@/lib/db'
+
+const mockCheckConversationLimit = vi.mocked(checkConversationLimit)
+const mockDb = db as unknown as {
+  insert: ReturnType<typeof vi.fn>
+  values: ReturnType<typeof vi.fn>
+  returning: ReturnType<typeof vi.fn>
+  update: ReturnType<typeof vi.fn>
+  set: ReturnType<typeof vi.fn>
+  where: ReturnType<typeof vi.fn>
+  query: { message: { findMany: ReturnType<typeof vi.fn> } }
+}
 
 describe('POST /api/chat', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    // Restore defaults after each test
+    mockCheckConversationLimit.mockResolvedValue({ allowed: true })
+    mockDb.insert.mockReturnThis()
+    mockDb.values.mockReturnThis()
+    mockDb.returning.mockResolvedValue([{ id: 'conv-1' }])
+    mockDb.update.mockReturnThis()
+    mockDb.set.mockReturnThis()
+    mockDb.where.mockResolvedValue(undefined)
+    mockDb.query.message.findMany.mockResolvedValue([])
+  })
+
   it('returns 400 when content is missing', async () => {
     const req = new Request('http://localhost/api/chat', {
       method: 'POST',
@@ -78,5 +104,29 @@ describe('POST /api/chat', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('X-Conversation-Id')).toBe('conv-1')
     expect(res.headers.get('X-Role-Key')).toBeTruthy()
+  })
+
+  it('returns 429 when conversation limit exceeded', async () => {
+    mockCheckConversationLimit.mockResolvedValue({
+      allowed: false,
+      reason: 'Monthly conversation limit reached',
+    })
+    const req = new Request('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ content: 'Help me design a button' }),
+      headers: { 'Content-Type': 'application/json' },
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(429)
+  })
+
+  it('increments conversations_this_month for new conversations', async () => {
+    const req = new Request('http://localhost/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ content: 'Help me design a button' }),
+      headers: { 'Content-Type': 'application/json' },
+    })
+    await POST(req)
+    expect(mockDb.update).toHaveBeenCalled()
   })
 })
