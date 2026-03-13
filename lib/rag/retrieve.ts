@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 
-interface RetrievedChunk {
+export interface RetrievedChunk {
   id: string
   content: string
   score: number
@@ -31,5 +31,7 @@ export async function retrieveChunks({
     LIMIT ${topK}
   `)
 
-  return (rows as RetrievedChunk[]).filter(r => r.score >= threshold)
+  return (rows as RetrievedChunk[])
+    .map(r => ({ ...r, score: Number(r.score) }))
+    .filter(r => r.score >= threshold)
 }

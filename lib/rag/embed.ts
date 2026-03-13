@@ -5,11 +5,19 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 const MODEL = 'text-embedding-3-small'
 
 export async function embedText(text: string): Promise<number[]> {
-  const res = await openai.embeddings.create({ model: MODEL, input: text })
-  return res.data[0].embedding
+  try {
+    const res = await openai.embeddings.create({ model: MODEL, input: text })
+    return res.data[0].embedding
+  } catch (err) {
+    throw new Error(`Embedding request failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 export async function embedBatch(texts: string[]): Promise<number[][]> {
-  const res = await openai.embeddings.create({ model: MODEL, input: texts })
-  return res.data.map(d => d.embedding)
+  try {
+    const res = await openai.embeddings.create({ model: MODEL, input: texts })
+    return res.data.map(d => d.embedding)
+  } catch (err) {
+    throw new Error(`Embedding request failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }

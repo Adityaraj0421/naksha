@@ -1,17 +1,20 @@
 import { ROLES, type RoleKey } from '@/lib/ai/roles'
+import { type RetrievedChunk } from './retrieve'
 
-interface Chunk {
-  id: string
-  content: string
-  score: number
-}
-
+/**
+ * Builds the system prompt string for an Anthropic API call.
+ *
+ * Conversation history (last 10 turns) is NOT assembled here — the caller is
+ * responsible for passing the messages array to the Anthropic SDK with history
+ * prepended. This function produces only: role instructions + retrieved
+ * knowledge context.
+ */
 export function buildSystemPrompt({
   roleKey,
   chunks,
 }: {
   roleKey: RoleKey
-  chunks: Chunk[]
+  chunks: RetrievedChunk[]
 }): string {
   const role = ROLES[roleKey]
   let prompt = role.prompt.trim()
