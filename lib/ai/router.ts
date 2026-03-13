@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { ROLE_KEYS, type RoleKey } from './roles'
 
+const client = new Anthropic()
+
 export async function routeToRole(userMessage: string): Promise<RoleKey> {
-  const client = new Anthropic()
   const response = await client.messages.create({
     model: 'claude-haiku-4-5', // cheap model for routing — no RAG needed
     max_tokens: 20,

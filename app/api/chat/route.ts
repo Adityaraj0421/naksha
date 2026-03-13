@@ -41,11 +41,6 @@ export async function POST(req: Request) {
       .values({ workspaceId: ws.id, userId, roleKey: explicitRole ?? null })
       .returning()
     convId = conv.id
-
-    // Fix 1: Increment conversations_this_month after new conversation is created
-    await db.update(schema.workspace)
-      .set({ conversationsThisMonth: sql`${schema.workspace.conversationsThisMonth} + 1` })
-      .where(eq(schema.workspace.id, ws.id))
   }
 
   // RAG: embed + retrieve (must happen before role resolution per pipeline spec)
@@ -53,7 +48,8 @@ export async function POST(req: Request) {
   const chunks = await retrieveChunks({ workspaceId: ws.id, queryEmbedding })
 
   // Resolve role: validate explicitRole against ROLE_KEYS before trusting it
-  const isValidRole = (r: unknown): r is RoleKey => ROLE_KEYS.includes(r as RoleKey)
+  const isValidRole = (r: unknown): r is RoleKey =>
+    typeof r === 'string' && (ROLE_KEYS as readonly string[]).includes(r)
   const resolvedRole: RoleKey = (explicitRole && isValidRole(explicitRole))
     ? explicitRole
     : await routeToRole(content)
@@ -90,11 +86,17 @@ export async function POST(req: Request) {
   let inputTokens = 0
   let outputTokens = 0
 
-  // Fix 3: Add error handling in ReadableStream.start
   const readableStream = new ReadableStream({
     start(controller) {
       ;(async () => {
         try {
+          // Increment quota only after a real stream has been obtained
+          if (!conversationId) {
+            await db.update(schema.workspace)
+              .set({ conversationsThisMonth: sql`${schema.workspace.conversationsThisMonth} + 1` })
+              .where(eq(schema.workspace.id, ws.id))
+          }
+
           for await (const event of stream) {
             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
               fullResponse += event.delta.text
