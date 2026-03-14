@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <circle cx="9"  cy="9"  r="7" fill="#E8633A"/>
+  <circle cx="24" cy="9"  r="7" fill="#E8633A" opacity=".12"/>
+  <circle cx="39" cy="9"  r="7" fill="#E8633A"/>
+  <circle cx="9"  cy="24" r="7" fill="#E8633A" opacity=".12"/>
+  <circle cx="24" cy="24" r="7" fill="#E8633A" opacity=".45"/>
+  <circle cx="39" cy="24" r="7" fill="#E8633A" opacity=".12"/>
+  <circle cx="9"  cy="39" r="7" fill="#E8633A"/>
+  <circle cx="24" cy="39" r="7" fill="#E8633A" opacity=".12"/>
+  <circle cx="39" cy="39" r="7" fill="#E8633A"/>
+</svg>
 
-## Getting Started
+# Naksha
 
-First, run the development server:
+Naksha is an open-source AI workspace for design and marketing teams. It combines AI chat, a searchable knowledge base, and workspace management in a single multi-tenant SaaS platform. Self-host it with your own API keys or use the hosted version at [naksha.ai](https://naksha.ai).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Quick Start (Hosted)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit [naksha.ai](https://naksha.ai) to get started instantly — no setup required.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Self-Hosting
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites
 
-## Learn More
+| Service | Purpose | Required |
+|---------|---------|----------|
+| [Anthropic](https://console.anthropic.com) | AI chat (`claude-sonnet-4-5`, `claude-haiku-4-5`) | Yes |
+| [OpenAI](https://platform.openai.com) | Embeddings (`text-embedding-3-small`) | Yes |
+| [Clerk](https://dashboard.clerk.com) | Auth + multi-tenancy | Yes |
+| [Neon](https://neon.tech) | Postgres + pgvector | Yes |
+| [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) | File uploads | Optional |
+| [Stripe](https://stripe.com) | Subscription billing | Optional |
+| [Resend](https://resend.com) | Transactional email | Optional |
 
-To learn more about Next.js, take a look at the following resources:
+### Steps
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Clone the repo**
+   ```bash
+   git clone https://github.com/your-org/naksha.git
+   cd naksha
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. **Configure environment variables**
+   ```bash
+   cp .env.example .env.local
+   # Edit .env.local and fill in your API keys
+   ```
 
-## Deploy on Vercel
+3. **Set up Neon Postgres and enable pgvector**
+   ```sql
+   CREATE EXTENSION IF NOT EXISTS vector;
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. **Run database migrations**
+   ```bash
+   npm run db:push
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+5. **Start with Docker**
+   ```bash
+   docker-compose up
+   ```
+   Or start locally:
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+The app will be available at [http://localhost:3000](http://localhost:3000).
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| Auth | Clerk |
+| Database | Neon Postgres + pgvector |
+| ORM | Drizzle ORM |
+| AI | Anthropic Claude, OpenAI |
+| AI SDK | Vercel AI SDK |
+| Billing | Stripe |
+| Email | Resend |
+| File storage | Vercel Blob |
+| Deployment | Docker / Vercel |
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
