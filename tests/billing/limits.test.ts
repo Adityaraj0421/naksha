@@ -95,37 +95,43 @@ describe('getConversationLimit', () => {
 })
 
 describe('checkConversationLimit', () => {
-  it('allows on pro and agency plans regardless of count', async () => {
-    const pro = await checkConversationLimit({ plan: 'pro', conversationsThisMonth: 9999 })
+  it('allows on pro and agency plans regardless of count', () => {
+    const pro = checkConversationLimit({ plan: 'pro', conversationsThisMonth: 9999 })
     expect(pro.allowed).toBe(true)
     expect(pro.limit).toBeNull()
 
-    const agency = await checkConversationLimit({ plan: 'agency', conversationsThisMonth: 9999 })
+    const agency = checkConversationLimit({ plan: 'agency', conversationsThisMonth: 9999 })
     expect(agency.allowed).toBe(true)
     expect(agency.limit).toBeNull()
   })
 
-  it('allows when count is below 50 on free plan', async () => {
-    const result = await checkConversationLimit({ plan: 'free', conversationsThisMonth: 30 })
+  it('allows when count is below 50 on free plan', () => {
+    const result = checkConversationLimit({ plan: 'free', conversationsThisMonth: 30 })
     expect(result.allowed).toBe(true)
   })
 
-  it('denies when count equals 50 on free plan', async () => {
-    const result = await checkConversationLimit({ plan: 'free', conversationsThisMonth: 50 })
+  it('denies when count equals 50 on free plan', () => {
+    const result = checkConversationLimit({ plan: 'free', conversationsThisMonth: 50 })
     expect(result.allowed).toBe(false)
   })
 
-  it('denies when count exceeds 50 on free plan', async () => {
-    const result = await checkConversationLimit({ plan: 'free', conversationsThisMonth: 75 })
+  it('denies when count exceeds 50 on free plan', () => {
+    const result = checkConversationLimit({ plan: 'free', conversationsThisMonth: 75 })
     expect(result.allowed).toBe(false)
   })
 
-  it('includes remaining count in allowed response', async () => {
-    const result = await checkConversationLimit({ plan: 'free', conversationsThisMonth: 30 })
+  it('includes remaining count in allowed response', () => {
+    const result = checkConversationLimit({ plan: 'free', conversationsThisMonth: 30 })
     expect(result.allowed).toBe(true)
     expect(result.remaining).toBe(20)
     expect(result.used).toBe(30)
     expect(result.limit).toBe(50)
+  })
+
+  it('allows when count is one below limit on free plan', () => {
+    const result = checkConversationLimit({ plan: 'free', conversationsThisMonth: 49 })
+    expect(result.allowed).toBe(true)
+    expect(result.remaining).toBe(1)
   })
 })
 

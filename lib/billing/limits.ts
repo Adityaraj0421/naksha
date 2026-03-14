@@ -48,9 +48,9 @@ interface Workspace {
   conversationsThisMonth: number
 }
 
-export async function checkConversationLimit(
+export function checkConversationLimit(
   ws: Workspace
-): Promise<{ allowed: boolean; limit: number | null; used: number; remaining?: number }> {
+): { allowed: boolean; limit: number | null; used: number; remaining?: number; reason?: string } {
   const limit = getConversationLimit(ws.plan)
   const used = ws.conversationsThisMonth
 
@@ -60,8 +60,18 @@ export async function checkConversationLimit(
   }
 
   const remaining = limit - used
+  if (used >= limit) {
+    const planLabel = ws.plan.charAt(0).toUpperCase() + ws.plan.slice(1)
+    return {
+      allowed: false,
+      limit,
+      used,
+      remaining: 0,
+      reason: `${planLabel} plan allows up to ${limit} conversations per month`,
+    }
+  }
   return {
-    allowed: used < limit,
+    allowed: true,
     limit,
     used,
     remaining: Math.max(0, remaining),
