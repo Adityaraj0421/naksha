@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import MessageBubble from './MessageBubble'
+import RoleChip from '@/components/chat/RoleChip'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -49,11 +50,7 @@ export default function MessageThread({
         <div className="flex flex-col items-start mb-4 max-w-[70%]">
           {streamingRole && (
             <div className="mb-1.5">
-              {/* Import inline to avoid circular; RoleChip is a server component — safe to use here */}
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[20px] bg-[#FFF0EB] text-[#E8633A]">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E8633A] shrink-0" aria-hidden="true" />
-                {streamingRole}
-              </span>
+              <RoleChip roleKey={streamingRole} />
             </div>
           )}
           <div

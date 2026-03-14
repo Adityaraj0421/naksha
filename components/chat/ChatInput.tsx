@@ -131,7 +131,7 @@ export default function ChatInput({
           <button
             onClick={handleSubmit}
             disabled={isStreaming || !content.trim()}
-            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-[#E8633A] rounded-lg disabled:opacity-50 hover:bg-[#d45528] transition-colors"
+            className="shrink-0 px-4 py-2 text-sm font-medium text-white bg-[#E8633A] rounded-lg disabled:opacity-50 hover:bg-[#C4522E] transition-colors"
           >
             {isStreaming ? (
               <span className="flex items-center gap-1.5">
