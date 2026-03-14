@@ -1,16 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <circle cx="9"  cy="9"  r="7" fill="#E8633A"/>
-  <circle cx="24" cy="9"  r="7" fill="#E8633A" opacity=".12"/>
-  <circle cx="39" cy="9"  r="7" fill="#E8633A"/>
-  <circle cx="9"  cy="24" r="7" fill="#E8633A" opacity=".12"/>
-  <circle cx="24" cy="24" r="7" fill="#E8633A" opacity=".45"/>
-  <circle cx="39" cy="24" r="7" fill="#E8633A" opacity=".12"/>
-  <circle cx="9"  cy="39" r="7" fill="#E8633A"/>
-  <circle cx="24" cy="39" r="7" fill="#E8633A" opacity=".12"/>
-  <circle cx="39" cy="39" r="7" fill="#E8633A"/>
-</svg>
-
-# Naksha
+# naksha
 
 Naksha is an open-source AI workspace for design and marketing teams. It combines AI chat, a searchable knowledge base, and workspace management in a single multi-tenant SaaS platform. Self-host it with your own API keys or use the hosted version at [naksha.ai](https://naksha.ai).
 
@@ -36,7 +24,7 @@ Visit [naksha.ai](https://naksha.ai) to get started instantly — no setup requi
 
 1. **Clone the repo**
    ```bash
-   git clone https://github.com/your-org/naksha.git
+   git clone https://github.com/Adityaraj0421/naksha.git
    cd naksha
    ```
 
