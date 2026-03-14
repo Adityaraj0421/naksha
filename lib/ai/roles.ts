@@ -54,3 +54,15 @@ export const ROLES = {
 
 export type RoleKey = keyof typeof ROLES
 export const ROLE_KEYS = Object.keys(ROLES) as RoleKey[]
+
+export const ROLE_LABELS: Record<RoleKey, string> = {
+  'design-manager': 'Design Manager',
+  'ui-designer': 'UI Designer',
+  'ux-researcher': 'UX Researcher',
+  'brand-strategist': 'Brand Strategist',
+  'frontend-developer': 'Front-end Developer',
+  'accessibility-auditor': 'Accessibility Auditor',
+  'motion-designer': 'Motion Designer',
+  'copywriter': 'Copywriter',
+  'analytics-designer': 'Analytics Designer',
+}
