@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
-import { eq, asc, sql } from 'drizzle-orm'
+import { eq, asc, sql, and } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import * as schema from '@/lib/db/schema'
 import { conversation, message } from '@/lib/db/schema'
@@ -41,6 +41,21 @@ export async function POST(req: Request) {
       .values({ workspaceId: ws.id, userId, roleKey: explicitRole ?? null })
       .returning()
     convId = conv.id
+  }
+
+  // Verify conversation belongs to this workspace (prevents IDOR)
+  if (conversationId) {
+    const existing = await db.select({ id: schema.conversation.id })
+      .from(schema.conversation)
+      .where(and(
+        eq(schema.conversation.id, conversationId),
+        eq(schema.conversation.workspaceId, ws.id)
+      ))
+      .limit(1)
+
+    if (existing.length === 0) {
+      return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
+    }
   }
 
   // RAG: embed + retrieve (must happen before role resolution per pipeline spec)

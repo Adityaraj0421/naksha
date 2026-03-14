@@ -30,12 +30,15 @@ vi.mock('@/lib/ai/router', () => ({
 
 vi.mock('@/lib/db', () => ({
   db: {
+    select: vi.fn().mockReturnThis(),
+    from: vi.fn().mockReturnThis(),
     insert: vi.fn().mockReturnThis(),
     values: vi.fn().mockReturnThis(),
     returning: vi.fn().mockResolvedValue([{ id: 'conv-1' }]),
     update: vi.fn().mockReturnThis(),
     set: vi.fn().mockReturnThis(),
-    where: vi.fn().mockResolvedValue(undefined),
+    where: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockResolvedValue([{ id: 'conv-1' }]),
     query: {
       message: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -61,12 +64,15 @@ import { db } from '@/lib/db'
 
 const mockCheckConversationLimit = vi.mocked(checkConversationLimit)
 const mockDb = db as unknown as {
+  select: ReturnType<typeof vi.fn>
+  from: ReturnType<typeof vi.fn>
   insert: ReturnType<typeof vi.fn>
   values: ReturnType<typeof vi.fn>
   returning: ReturnType<typeof vi.fn>
   update: ReturnType<typeof vi.fn>
   set: ReturnType<typeof vi.fn>
   where: ReturnType<typeof vi.fn>
+  limit: ReturnType<typeof vi.fn>
   query: { message: { findMany: ReturnType<typeof vi.fn> } }
 }
 
@@ -75,12 +81,15 @@ describe('POST /api/chat', () => {
     vi.clearAllMocks()
     // Restore defaults after each test
     mockCheckConversationLimit.mockResolvedValue({ allowed: true })
+    mockDb.select.mockReturnThis()
+    mockDb.from.mockReturnThis()
     mockDb.insert.mockReturnThis()
     mockDb.values.mockReturnThis()
     mockDb.returning.mockResolvedValue([{ id: 'conv-1' }])
     mockDb.update.mockReturnThis()
     mockDb.set.mockReturnThis()
-    mockDb.where.mockResolvedValue(undefined)
+    mockDb.where.mockReturnThis()
+    mockDb.limit.mockResolvedValue([{ id: 'conv-1' }])
     mockDb.query.message.findMany.mockResolvedValue([])
   })
 
@@ -128,5 +137,17 @@ describe('POST /api/chat', () => {
     })
     await POST(req)
     expect(mockDb.update).toHaveBeenCalled()
+  })
+
+  it('returns 404 when conversationId does not belong to workspace', async () => {
+    // Mock db.select chain to return empty array (conversation not in this workspace)
+    mockDb.limit.mockResolvedValue([])
+    const req = new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: 'hello', conversationId: 'foreign-conv-id' }),
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(404)
   })
 })

@@ -51,7 +51,13 @@ export async function POST(req: Request) {
   // Intentionally does NOT propagate ingest failure — the upload still returns 201
   // and the document remains in "processing" status so the user can re-upload to retry.
   try {
-    await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/knowledge/ingest`, {
+    // Use VERCEL_URL for server-side self-calls (automatically set on Vercel)
+    // Fall back to localhost for local development
+    const baseUrl = process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
+
+    await fetch(`${baseUrl}/api/knowledge/ingest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ documentId: doc.id }),

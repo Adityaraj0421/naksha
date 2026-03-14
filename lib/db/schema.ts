@@ -73,8 +73,8 @@ export const message = pgTable('message', {
   conversationId: uuid('conversation_id').notNull().references(() => conversation.id, { onDelete: 'cascade' }),
   role: msgRoleEnum('role').notNull(),
   content: text('content').notNull(),
-  // roleKey always populated (even auto-routed); tokensUsed is display-only in v1
-  metadata: jsonb('metadata').$type<{ roleKey?: string; tokensUsed?: number }>(),
+  // role_key always populated (even auto-routed); tokens_used is display-only in v1
+  metadata: jsonb('metadata').$type<{ role_key?: string; tokens_used?: number }>(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
