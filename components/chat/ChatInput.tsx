@@ -24,6 +24,14 @@ export default function ChatInput({
   const [selectedRole, setSelectedRole] = useState(defaultRoleKey)
   const [isStreaming, setIsStreaming] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   // Auto-resize textarea up to 4 rows
   useEffect(() => {
@@ -42,9 +50,12 @@ export default function ChatInput({
     setContent('')
     setIsStreaming(true)
 
+    const abortController = new AbortController()
+
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
+        signal: abortController.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content: trimmed,
@@ -65,23 +76,30 @@ export default function ChatInput({
 
       onStreamStart(convId, resolvedRole, trimmed)
 
-      const reader = res.body!.getReader()
+      if (!res.body) {
+        onError('No response body received')
+        setIsStreaming(false)
+        return
+      }
+
+      const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let fullText = ''
 
       while (true) {
         const { done, value } = await reader.read()
-        if (done) break
+        if (done || !mountedRef.current) break
         const chunk = decoder.decode(value, { stream: true })
         fullText += chunk
-        onStreamChunk(chunk)
+        if (mountedRef.current) onStreamChunk(chunk)
       }
 
-      onStreamComplete(fullText)
+      if (mountedRef.current) onStreamComplete(fullText)
     } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return // intentional abort
       onError(err instanceof Error ? err.message : 'Unknown error')
     } finally {
-      setIsStreaming(false)
+      if (mountedRef.current) setIsStreaming(false)
     }
   }
 

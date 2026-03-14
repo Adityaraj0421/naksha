@@ -2,7 +2,7 @@ import { ROLE_LABELS } from '@/lib/ai/roles'
 import type { RoleKey } from '@/lib/ai/roles'
 
 interface RoleChipProps {
-  roleKey: string
+  roleKey: RoleKey | string
   className?: string
 }
 
