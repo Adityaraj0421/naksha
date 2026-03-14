@@ -135,7 +135,29 @@ describe('POST /api/webhooks/stripe', () => {
     expect(getMockWhere()).toHaveBeenCalled()
   })
 
-  // 4. customer.subscription.deleted → downgrades workspace to 'free'
+  // 4. customer.subscription.created with known priceId → updates workspace plan
+  it('customer.subscription.created with known priceId updates workspace plan', async () => {
+    mockGetPlanFromPriceId.mockReturnValue('pro')
+    mockConstructEvent.mockReturnValue(
+      makeEvent('customer.subscription.created', {
+        id: 'sub_1',
+        customer: 'cus_abc',
+        items: { data: [{ price: { id: 'price_pro_monthly' } }] },
+      })
+    )
+
+    const req = makeRequest('{}', 'valid-sig')
+    const res = await POST(req)
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body).toEqual({ received: true })
+
+    expect(mockUpdate).toHaveBeenCalled()
+    expect(getMockSet()).toHaveBeenCalledWith({ plan: 'pro' })
+    expect(getMockWhere()).toHaveBeenCalled()
+  })
+
+  // 6. customer.subscription.deleted → downgrades workspace to 'free'
   it('customer.subscription.deleted downgrades workspace to free', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('customer.subscription.deleted', {
@@ -154,7 +176,7 @@ describe('POST /api/webhooks/stripe', () => {
     expect(getMockWhere()).toHaveBeenCalled()
   })
 
-  // 5. invoice.payment_succeeded with billing_reason: 'subscription_cycle' → resets conversations_this_month
+  // 7. invoice.payment_succeeded with billing_reason: 'subscription_cycle' → resets conversations_this_month
   it('invoice.payment_succeeded with subscription_cycle resets conversations_this_month', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('invoice.payment_succeeded', {
@@ -173,7 +195,7 @@ describe('POST /api/webhooks/stripe', () => {
     expect(getMockWhere()).toHaveBeenCalled()
   })
 
-  // 6. invoice.payment_succeeded with billing_reason: 'subscription_create' → does NOT reset counter
+  // 8. invoice.payment_succeeded with billing_reason: 'subscription_create' → does NOT reset counter
   it('invoice.payment_succeeded with subscription_create does NOT reset counter', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('invoice.payment_succeeded', {
@@ -191,7 +213,7 @@ describe('POST /api/webhooks/stripe', () => {
     expect(mockUpdate).not.toHaveBeenCalled()
   })
 
-  // 7. Unknown event type → returns { received: true } with 200
+  // 9. Unknown event type → returns { received: true } with 200
   it('unknown event type returns received: true with 200', async () => {
     mockConstructEvent.mockReturnValue(
       makeEvent('payment_intent.created', {
